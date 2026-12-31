@@ -1271,7 +1271,7 @@ nav.scrolled .nav-center-logo img { height: 38px; }
     });
   }
 
-  // Form submit → Make webhook direct
+  // Form submit → hillard-requests worker, which emails the request
   document.getElementById('bookingForm').addEventListener('submit', async e => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -1284,12 +1284,18 @@ nav.scrolled .nav-center-logo img { height: 38px; }
       phone:      fd.get('phone') || '',
       occasion:   fd.get('occasion') || ''
     };
+    // the date picker makes these fields read-only, so the browser's own "required" check skips them
+    if (!payload.check_in || !payload.check_out || payload.check_out <= payload.check_in) {
+      alert('Please choose your check-in and check-out dates.');
+      return;
+    }
     try {
-      await fetch('https://hook.us2.make.com/xjoztftvcv9i951amwmcp5ocfd4dq1uk', {
+      const res = await fetch('https://hillard-requests.dreamriverventures.workers.dev/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+      if (!res.ok) throw new Error('not sent');
       document.getElementById('bpForm').style.display = 'none';
       document.getElementById('bpSuccess').style.display = 'block';
     } catch {
@@ -1364,11 +1370,12 @@ nav.scrolled .nav-center-logo img { height: 38px; }
       e.preventDefault();
       const email = new FormData(notifyForm).get('email');
       try {
-        await fetch('https://hook.us2.make.com/xjoztftvcv9i951amwmcp5ocfd4dq1uk', {
+        const res = await fetch('https://hillard-requests.dreamriverventures.workers.dev/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ form_type: 'waitlist', email: email })
         });
+        if (!res.ok) throw new Error('not sent');
         document.getElementById('notify-hint').textContent = 'You\'re on the list. We\'ll be in touch.';
         notifyForm.reset();
       } catch {
